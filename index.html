@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rota">
+<meta name="color-scheme" content="light dark">
+<title>Rota</title>
+<link rel="apple-touch-icon" id="ico">
+<style>
+:root{--bg:#f4f6f9;--sf:#fff;--tx:#141922;--mu:#5f6b7d;--ac:#2f5fe8;--ok:#14935e;--bad:#d1334a;--ln:#e0e5ec}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--sf:#171c24;--tx:#e8ecf2;--mu:#8a94a6;--ac:#6b93ff;--ok:#3ecf8e;--bad:#ff7085;--ln:#262d38}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;display:flex;flex-direction:column;overscroll-behavior:none}
+header{padding:calc(env(safe-area-inset-top,0px) + 14px) 20px 10px}
+header h1{margin:0;font-size:26px;letter-spacing:-.02em}
+header p{margin:2px 0 0;color:var(--mu);font-size:14px}
+main{flex:1;overflow-y:auto;padding:4px 16px 16px;-webkit-overflow-scrolling:touch}
+nav{display:flex;background:var(--sf);border-top:1px solid var(--ln);padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+nav button{flex:1;background:none;border:0;color:var(--mu);font:inherit;font-size:13px;padding:8px 0;border-radius:10px}
+nav button b{display:block;font-size:20px;line-height:1.2;font-weight:400}
+nav button.on{color:var(--ac);font-weight:600}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.mu{color:var(--mu);font-size:13px}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.pri{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;width:100%}
+button.sec{background:none;color:var(--ac);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;font:inherit}
+button.bad{color:var(--bad)}
+button:disabled{opacity:.5}
+.mini{background:none;border:1px solid var(--ln);color:var(--mu);border-radius:8px;width:34px;height:34px;font-size:15px}
+input,textarea{width:100%;font:inherit;font-size:16px;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:11px 12px;margin:4px 0 12px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+label{font-size:13px;color:var(--mu)}
+.sw{position:relative;width:48px;height:28px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;width:100%;height:100%}
+.sw i{position:absolute;inset:0;background:var(--ln);border-radius:14px;transition:background .15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+i{background:var(--ok)}
+.sw input:checked+i::after{transform:translateX(20px)}
+.msg{max-width:88%;margin:10px 0;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}
+.me{margin-left:auto;background:var(--ac);color:#fff;border-bottom-right-radius:5px}
+.ai{background:var(--sf);border:1px solid var(--ln);border-bottom-left-radius:5px}
+.err{border-color:var(--bad)}
+.trail{font-size:12px;color:var(--mu);margin:-4px 0 8px 4px}
+.trail .x{color:var(--bad)}.trail .v{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chips button{background:var(--bg);border:1px solid var(--ln);color:var(--tx);border-radius:20px;padding:6px 12px;font:inherit;font-size:14px}
+.comp{display:flex;gap:8px;padding:8px 12px;background:var(--sf);border-top:1px solid var(--ln)}
+.comp textarea{margin:0;resize:none;height:44px;flex:1}
+.comp button{width:64px;border-radius:12px;border:0;background:var(--ac);color:#fff;font:inherit;font-weight:600}
+.empty{text-align:center;color:var(--mu);padding:48px 24px}
+.empty p{margin:0 0 16px}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:5;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.stat{display:flex;justify-content:space-between;padding:6px 0}
+.ok{color:var(--ok)}.fail{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Rota</h1><p id="sub"></p></header>
+<main id="main"></main>
+<div id="comp"></div>
+<nav id="nav"></nav>
+<div id="sheet" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+function h(t,a,...c){const e=document.createElement(t);for(const k in(a||{})){const v=a[k];if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='value')e.value=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}c.flat(9).forEach(x=>{if(x===false||x==null)return;e.append(x.nodeType?x:document.createTextNode(x))});return e}
+
+let S={providers:[],usage:{},chat:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('rota')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('rota',JSON.stringify(S))}catch(e){}};
+let tab='chat',edit=null,busy=false,draft='';
+
+/* ícone do app na Tela de Início */
+try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#2f5fe8';x.fillRect(0,0,180,180);x.strokeStyle='#fff';x.lineWidth=12;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(42,128);x.lineTo(78,62);x.lineTo(112,106);x.lineTo(140,50);x.stroke();x.fillStyle='#fff';[[42,128],[78,62],[112,106],[140,50]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,14,0,7);x.fill()});$('#ico').href=c.toDataURL('image/png')}catch(e){}
+
+async function call(p,messages,max){
+  let to;
+  try{
+    const req=fetch(p.url.replace(/\/+$/,'')+'/chat/completions',{method:'POST',
+      headers:{'Content-Type':'application/json',...(p.key?{Authorization:'Bearer '+p.key}:{})},
+      body:JSON.stringify({model:p.model,messages,...(max?{max_tokens:max}:{})})});
+    const r=await Promise.race([req,new Promise((_,rej)=>{to=setTimeout(()=>rej(new Error('tempo esgotado')),45000)})]);
+    if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw new Error('erro '+r.status+(m?': '+String(m).slice(0,80):''))}
+    const j=await r.json(),t=j.choices?.[0]?.message?.content;
+    if(t==null)throw new Error('resposta vazia');
+    return{text:t,tokens:j.usage?.total_tokens||0};
+  }catch(e){
+    throw new Error(e.message==='Failed to fetch'||e.message==='Load failed'?'sem conexão ou bloqueado':e.message);
+  }finally{clearTimeout(to)}
+}
+function use(id,ok,tok){const u=S.usage[id]||(S.usage[id]={ok:0,fail:0,tok:0});ok?u.ok++:u.fail++;u.tok+=tok}
+
+async function send(){
+  const text=draft.trim();if(!text||busy)return;
+  const act=S.providers.filter(p=>p.on);
+  if(!act.length){tab='routes';render();return}
+  draft='';S.chat.push({role:'user',content:text});busy=true;render();
+  const msgs=S.chat.filter(m=>!m.error).slice(-20).map(m=>({role:m.role,content:m.content}));
+  const trail=[];let reply=null;
+  for(const p of act){
+    try{const r=await call(p,msgs);reply=r.text;trail.push({name:p.name,ok:true});use(p.id,true,r.tokens);break}
+    catch(e){trail.push({name:p.name,ok:false,err:e.message});use(p.id,false,0)}
+  }
+  if(reply==null)S.chat.push({role:'assistant',error:true,trail,content:'Nenhuma rota respondeu.\n'+trail.map(t=>t.name+': '+t.err).join('\n')});
+  else S.chat.push({role:'assistant',content:reply,trail});
+  busy=false;save();render();
+}
+
+const trailEl=t=>h('div',{class:'trail'},t.flatMap((s,i)=>[i?' → ':'',h('span',{class:s.ok?'v':'x'},s.name+(s.ok?' ✓':' ✕'))]));
+
+function chatView(m,cp){
+  if(!S.providers.some(p=>p.on)){
+    m.append(h('div',{class:'empty'},h('p',{},'Adicione uma rota para começar a conversar.'),h('button',{class:'pri',onclick(){tab='routes';openEdit()}},'Adicionar rota')));return}
+  if(!S.chat.length)m.append(h('div',{class:'empty'},h('p',{},'Escreva abaixo. Se uma rota falhar, a próxima responde sozinha.')));
+  S.chat.forEach(x=>{
+    m.append(h('div',{class:'msg '+(x.role==='user'?'me':'ai'+(x.error?' err':''))},x.content));
+    if(x.role==='assistant'&&x.trail&&(x.trail.length>1||!x.trail[0].ok))m.append(trailEl(x.trail));
+    else if(x.role==='assistant'&&x.trail)m.append(h('div',{class:'trail'},'via '+x.trail[0].name));
+  });
+  if(busy)m.append(h('div',{class:'msg ai mu'},'Pensando…'));
+  const ta=h('textarea',{placeholder:'Mensagem',rows:1,value:draft,oninput(e){draft=e.target.value},onkeydown(e){if(e.key==='Enter'&&!e.shiftKey&&!/iPhone|iPad/.test(navigator.userAgent)){e.preventDefault();send()}}});
+  cp.append(h('div',{class:'comp'},ta,h('button',{onclick:send,disabled:busy},'Enviar')));
+  setTimeout(()=>{m.scrollTop=m.scrollHeight},0);
+}
+
+function move(i,d){const j=i+d;if(j<0||j>=S.providers.length)return;[S.providers[i],S.providers[j]]=[S.providers[j],S.providers[i]];save();render()}
+function host(u){try{return new URL(u).host}catch(e){return u}}
+
+function routesView(m){
+  m.append(h('p',{class:'mu'},'A conversa tenta as rotas de cima para baixo. Se uma falhar, passa para a próxima.'));
+  S.providers.forEach((p,i)=>m.append(h('div',{class:'card'},h('div',{class:'row'},
+    h('div',{class:'grow',onclick(){openEdit(p)}},h('div',{class:'name'},(i+1)+'. '+p.name),h('div',{class:'mu'},p.model+' · '+host(p.url))),
+    h('button',{class:'mini','aria-label':'Subir',onclick(){move(i,-1)}},'↑'),
+    h('button',{class:'mini','aria-label':'Descer',onclick(){move(i,1)}},'↓'),
+    h('label',{class:'sw'},h('input',{type:'checkbox',checked:p.on,'aria-label':'Ativar '+p.name,onchange(e){p.on=e.target.checked;save()}}),h('i'))))));
+  m.append(h('button',{class:'pri',onclick(){openEdit()}},'Adicionar rota'));
+}
+
+const PRESETS=[['OpenAI','https://api.openai.com/v1','gpt-4o-mini'],['OpenRouter','https://openrouter.ai/api/v1','openrouter/auto'],['Groq','https://api.groq.com/openai/v1','llama-3.3-70b-versatile'],['OmniRoute','https://','auto']];
+
+function openEdit(p){
+  edit=p?{...p,_old:p.id}:{id:Date.now(),name:'',url:'',key:'',model:'',on:true};
+  drawSheet();
+}
+function drawSheet(status){
+  const sh=$('#sheet');sh.className='sheet';sh.hidden=false;sh.replaceChildren();
+  const f=(k,l,t,ph)=>[h('label',{},l),h('input',{type:t||'text',value:edit[k]||'',placeholder:ph||'',autocapitalize:'off',autocorrect:'off',spellcheck:'false',oninput(e){edit[k]=e.target.value}})];
+  const isNew=!edit._old;
+  sh.append(...[h('h2',{style:'margin:0 0 12px'},isNew?'Nova rota':'Editar rota'),
+    isNew&&h('div',{class:'chips'},PRESETS.map(([n,u,mo])=>h('button',{onclick(){Object.assign(edit,{name:n,url:u,model:mo});drawSheet()}},n))),
+    f('name','Nome','text','Ex.: OpenAI'),f('url','Endereço da API (termina em /v1)','url','https://api.exemplo.com/v1'),f('key','Chave de acesso','password','sk-…'),f('model','Modelo','text','gpt-4o-mini'),
+    h('div',{class:'mu',id:'st',style:'min-height:22px;margin-bottom:12px'},status||''),
+    h('button',{class:'pri',onclick(){
+      if(!edit.name.trim()||!/^https?:\/\//.test(edit.url.trim())||!edit.model.trim()){drawSheet('Preencha nome, endereço (começando com https://) e modelo.');return}
+      const o={id:edit.id,name:edit.name.trim(),url:edit.url.trim(),key:edit.key.trim(),model:edit.model.trim(),on:edit.on};
+      const i=S.providers.findIndex(x=>x.id===edit._old);
+      i<0?S.providers.push(o):S.providers[i]=o;
+      save();closeSheet();}},'Salvar rota'),
+    h('div',{style:'height:10px'}),
+    h('button',{class:'sec',style:'width:100%',onclick:async e=>{
+      const b=e.target;b.disabled=true;$('#st').textContent='Testando…';
+      try{const r=await call(edit,[{role:'user',content:'Responda só: ok'}],8);$('#st').innerHTML='';$('#st').append(h('span',{class:'ok'},'Funcionou: '+r.text.slice(0,40)))}
+      catch(x){$('#st').innerHTML='';$('#st').append(h('span',{class:'fail'},'Falhou: '+x.message))}
+      b.disabled=false}},'Testar conexão'),
+    h('div',{style:'height:10px'}),
+    h('button',{class:'sec',style:'width:100%',onclick:closeSheet},'Cancelar'),
+    !isNew&&h('div',{style:'height:10px'}),
+    !isNew&&h('button',{class:'sec bad',style:'width:100%',onclick(){if(confirm('Remover esta rota?')){S.providers=S.providers.filter(x=>x.id!==edit._old);save();closeSheet()}}},'Remover rota')].flat(9).filter(Boolean));
+}
+function closeSheet(){edit=null;$('#sheet').hidden=true;render()}
+
+function usageView(m){
+  const tot=Object.values(S.usage).reduce((a,u)=>({ok:a.ok+u.ok,fail:a.fail+u.fail,tok:a.tok+u.tok}),{ok:0,fail:0,tok:0});
+  m.append(h('div',{class:'card'},h('div',{class:'name'},'Total'),
+    h('div',{class:'stat'},'Respostas',h('span',{class:'ok'},String(tot.ok))),
+    h('div',{class:'stat'},'Falhas',h('span',{class:'fail'},String(tot.fail))),
+    h('div',{class:'stat'},'Tokens',String(tot.tok))));
+  S.providers.forEach(p=>{const u=S.usage[p.id]||{ok:0,fail:0,tok:0};
+    m.append(h('div',{class:'card'},h('div',{class:'name'},p.name),
+      h('div',{class:'stat mu'},'Respostas / falhas',u.ok+' / '+u.fail),h('div',{class:'stat mu'},'Tokens',String(u.tok))))});
+  m.append(h('button',{class:'sec',style:'width:100%;margin-bottom:10px',onclick(){if(confirm('Apagar a conversa?')){S.chat=[];save();tab='chat';render()}}},'Apagar conversa'),
+    h('button',{class:'sec bad',style:'width:100%',onclick(){if(confirm('Zerar os números de uso?')){S.usage={};save();render()}}},'Zerar uso'));
+  m.append(h('p',{class:'mu'},'Suas chaves e conversas ficam só neste aparelho.'));
+}
+
+function render(){
+  const m=$('#main'),cp=$('#comp'),keep=m.scrollTop;
+  m.replaceChildren();cp.replaceChildren();
+  $('#sub').textContent=tab==='chat'?'Conversa com fallback automático':tab==='routes'?'Suas rotas, em ordem':'Uso neste aparelho';
+  ({chat:chatView,routes:routesView,usage:usageView})[tab](m,cp);
+  if(tab!=='chat')m.scrollTop=keep;
+  const nav=$('#nav');nav.replaceChildren(...[['chat','💬','Conversa'],['routes','🔀','Rotas'],['usage','📊','Uso']].map(([k,i,l])=>h('button',{class:tab===k?'on':'',onclick(){tab=k;render()}},h('b',{},i),l)));
+}
+render();
+</script>
+</body>
+</html>
