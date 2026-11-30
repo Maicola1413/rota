@@ -305,10 +305,10 @@ function usageView(m){
   m.append(h('div',{class:'card'},h('div',{class:'name'},'Total'),
     h('div',{class:'stat'},'Respostas',h('span',{class:'ok'},String(tot.ok))),
     h('div',{class:'stat'},'Falhas',h('span',{class:'fail'},String(tot.fail))),
-    h('div',{class:'stat'},'Tokens',String(tot.tok))));
+    h('div',{class:'stat'},'Tokens',h('span',{},String(tot.tok)))));
   S.providers.forEach(p=>{const u=S.usage[p.id]||{ok:0,fail:0,tok:0};
     m.append(h('div',{class:'card'},h('div',{class:'name'},p.name),
-      h('div',{class:'stat mu'},'Respostas / falhas',u.ok+' / '+u.fail),h('div',{class:'stat mu'},'Tokens',String(u.tok))))});
+      h('div',{class:'stat mu'},'Respostas / falhas',h('span',{},u.ok+' / '+u.fail)),h('div',{class:'stat mu'},'Tokens',h('span',{},String(u.tok)))))});
   m.append(h('button',{class:'sec',style:'width:100%;margin-bottom:10px',onclick(){if(confirm('Apagar a conversa?')){S.chat=[];save();tab='chat';render()}}},'Apagar conversa'),
     h('button',{class:'sec bad',style:'width:100%',onclick(){if(confirm('Zerar os números de uso?')){S.usage={};save();render()}}},'Zerar uso'));
   m.append(h('button',{class:'sec',style:'width:100%;margin:10px 0',onclick:expo},'Exportar rotas'),h('button',{class:'sec',style:'width:100%;margin-bottom:10px',onclick:impo},'Importar rotas'),h('p',{class:'mu'},'Suas chaves e conversas ficam só neste aparelho.'));
