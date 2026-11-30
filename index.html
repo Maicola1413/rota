@@ -59,6 +59,11 @@ label{font-size:13px;color:var(--mu)}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:5;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .stat{display:flex;justify-content:space-between;padding:6px 0}
 .ok{color:var(--ok)}.fail{color:var(--bad)}
+.comp .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font-size:20px;padding:0;flex:none}
+.comp .ib.rec{background:var(--bad);border-color:var(--bad)}
+.prev{display:flex;align-items:center;gap:10px;padding:8px 12px 0;background:var(--sf)}
+.prev img{height:56px;border-radius:10px}
+.msg img{display:block;max-width:100%;border-radius:10px;margin-bottom:6px}
 @media (prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
 </style>
 </head>
@@ -72,45 +77,76 @@ label{font-size:13px;color:var(--mu)}
 const $=s=>document.querySelector(s);
 function h(t,a,...c){const e=document.createElement(t);for(const k in(a||{})){const v=a[k];if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='value')e.value=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}c.flat(9).forEach(x=>{if(x===false||x==null)return;e.append(x.nodeType?x:document.createTextNode(x))});return e}
 
-let S={providers:[],usage:{},chat:[]};
+let S={providers:[],usage:{},chat:[],cfg:{eco:true}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rota')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('rota',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('rota',JSON.stringify(S,(k,v)=>k==='img'?undefined:v))}catch(e){}};
 let tab='chat',edit=null,busy=false,draft='';
 
 /* ícone do app na Tela de Início */
 try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#2f5fe8';x.fillRect(0,0,180,180);x.strokeStyle='#fff';x.lineWidth=12;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(42,128);x.lineTo(78,62);x.lineTo(112,106);x.lineTo(140,50);x.stroke();x.fillStyle='#fff';[[42,128],[78,62],[112,106],[140,50]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,14,0,7);x.fill()});$('#ico').href=c.toDataURL('image/png')}catch(e){}
 
-async function call(p,messages,max){
-  let to;
+const isAnt=p=>/anthropic\.com/.test(p.url);
+async function call(p,messages,o={}){
+  let to;const ant=isAnt(p),key=p.key||'';
   try{
-    const req=fetch(p.url.replace(/\/+$/,'')+'/chat/completions',{method:'POST',
-      headers:{'Content-Type':'application/json',...(p.key?{Authorization:'Bearer '+p.key}:{})},
-      body:JSON.stringify({model:p.model,messages,...(max?{max_tokens:max}:{})})});
+    const sys=messages.filter(m=>m.role==='system').map(m=>m.content).join('\n'),msg=messages.filter(m=>m.role!=='system').map(m=>Array.isArray(m.content)?{role:m.role,content:m.content.map(c=>c.type==='image_url'?{type:'image',source:{type:'base64',media_type:'image/jpeg',data:c.image_url.url.split(',')[1]}}:c)}:m);
+    const mx=o.max||1024,st=!!o.onDelta;let url,hd={'Content-Type':'application/json'},body;
+    if(ant){url='https://api.anthropic.com/v1/messages';hd['x-api-key']=key;hd['anthropic-version']='2023-06-01';hd['anthropic-dangerous-direct-browser-access']='true';body={model:p.model,max_tokens:mx,messages:msg,stream:st};if(sys)body.system=sys}
+    else{url=p.url.replace(/\/+$/,'')+'/chat/completions';if(key)hd.Authorization='Bearer '+key;body={model:p.model,messages,stream:st,[/api\.openai\.com/.test(p.url)?'max_completion_tokens':'max_tokens']:mx}}
+    const req=fetch(url,{method:'POST',headers:hd,body:JSON.stringify(body)});
     const r=await Promise.race([req,new Promise((_,rej)=>{to=setTimeout(()=>rej(new Error('tempo esgotado')),45000)})]);
-    if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw new Error('erro '+r.status+(m?': '+String(m).slice(0,80):''))}
-    const j=await r.json(),t=j.choices?.[0]?.message?.content;
-    if(t==null)throw new Error('resposta vazia');
-    return{text:t,tokens:j.usage?.total_tokens||0};
-  }catch(e){
-    throw new Error(e.message==='Failed to fetch'||e.message==='Load failed'?'sem conexão ou bloqueado':e.message);
-  }finally{clearTimeout(to)}
+    clearTimeout(to);
+    if(!r.ok){let m='';try{const j=await r.json();m=j.error?.message||j.message||''}catch(e){}throw new Error('erro '+r.status+(m?': '+String(m).slice(0,80):''))}
+    let text='',tok=0,inp=0;
+    if(!st){const j=await r.json();text=ant?(j.content?.[0]?.text||''):(j.choices?.[0]?.message?.content||'');tok=ant?(j.usage?.input_tokens||0)+(j.usage?.output_tokens||0):(j.usage?.total_tokens||0)}
+    else{const rd=r.body.getReader(),dc=new TextDecoder();let buf='';
+      for(;;){const{done,value}=await rd.read();if(done)break;buf+=dc.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+        for(const l of ls){if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(!d||d==='[DONE]')continue;let j;try{j=JSON.parse(d)}catch(e){continue}
+          const t=ant?(j.delta?.text||''):(j.choices?.[0]?.delta?.content||'');if(t){text+=t;o.onDelta(t)}
+          if(j.message?.usage?.input_tokens)inp=j.message.usage.input_tokens;
+          if(ant&&j.usage?.output_tokens)tok=inp+j.usage.output_tokens;else if(j.usage?.total_tokens)tok=j.usage.total_tokens}}
+      if(!tok)tok=Math.ceil((JSON.stringify(msg).replace(/"(url|data)":"[^"]*"/g,'').length+text.length+(JSON.stringify(msg).includes('image')?3200:0))/4)}
+    if(!text&&!o.test)throw new Error('resposta vazia');
+    return{text:text||'ok',tokens:tok};
+  }catch(e){clearTimeout(to);throw new Error(e.message==='Failed to fetch'||e.message==='Load failed'?'sem conexão ou bloqueado':e.message)}
 }
 function use(id,ok,tok){const u=S.usage[id]||(S.usage[id]={ok:0,fail:0,tok:0});ok?u.ok++:u.fail++;u.tok+=tok}
 
+let live='',pic=null,rec=null,tr=false;
+function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,768/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.6))};im.onerror=no;im.src=u})}
+function pick(){const i=h('input',{type:'file',accept:'image/*',onchange:async()=>{const f=i.files[0];if(f){try{pic=await shrink(f);render()}catch(e){alert('Não consegui abrir a foto.')}}}});i.click()}
+async function mic(){
+  if(tr)return;if(rec){rec.stop();return}
+  const p=S.providers.find(p=>p.on&&/groq\.com|openai\.com/.test(p.url));
+  if(!p){alert('Para transcrever áudio, ative uma rota Groq (grátis) ou OpenAI.');return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[],r=new MediaRecorder(st);rec=r;
+    r.ondataavailable=e=>ch.push(e.data);
+    r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());rec=null;tr=true;render();
+      try{const b=new Blob(ch,{type:r.mimeType||'audio/mp4'}),f=new FormData();f.append('file',b,'audio.'+(/webm/.test(b.type)?'webm':'m4a'));f.append('model',/groq/.test(p.url)?'whisper-large-v3-turbo':'whisper-1');
+        const x=await fetch(p.url.replace(/\/+$/,'')+'/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+p.key},body:f});
+        if(!x.ok)throw new Error('erro '+x.status);const j=await x.json();draft=(draft+' '+(j.text||'')).trim()}
+      catch(e){alert('Falhou ao transcrever: '+e.message)}
+      tr=false;render()};
+    r.start();render()}
+  catch(e){alert('Sem acesso ao microfone. Permita o microfone para o Safari nos Ajustes do iPhone.')}
+}
 async function send(){
-  const text=draft.trim();if(!text||busy)return;
+  const text=draft.trim();if((!text&&!pic)||busy)return;
   const act=S.providers.filter(p=>p.on);
   if(!act.length){tab='routes';render();return}
-  draft='';S.chat.push({role:'user',content:text});busy=true;render();
-  const msgs=S.chat.filter(m=>!m.error).slice(-20).map(m=>({role:m.role,content:m.content}));
+  draft='';const img=pic,q=text||'Descreva esta imagem.';pic=null;S.chat.push({role:'user',content:q,img});busy=true;live='';render();
+  const eco=S.cfg.eco,hist=S.chat.filter(m=>!m.error).slice(-(eco?6:20)).map((m,i,a)=>({role:m.role,content:i<a.length-2&&m.content.length>700?m.content.slice(0,700)+'…':m.content}));
+  if(img)hist[hist.length-1].content=[{type:'text',text:q},{type:'image_url',image_url:{url:img}}];
+  const msgs=eco?[{role:'system',content:'Responda em português, de forma curta e direta.'},...hist]:hist;
   const trail=[];let reply=null;
   for(const p of act){
-    try{const r=await call(p,msgs);reply=r.text;trail.push({name:p.name,ok:true});use(p.id,true,r.tokens);break}
+    live='';const el=$('#live');if(el)el.textContent='Pensando…';
+    try{const r=await call(p,msgs,{max:eco?500:2000,onDelta(t){live+=t;const e=$('#live');if(e){e.textContent=live;$('#main').scrollTop=1e9}}});reply=r.text;trail.push({name:p.name,ok:true});use(p.id,true,r.tokens);break}
     catch(e){trail.push({name:p.name,ok:false,err:e.message});use(p.id,false,0)}
   }
   if(reply==null)S.chat.push({role:'assistant',error:true,trail,content:'Nenhuma rota respondeu.\n'+trail.map(t=>t.name+': '+t.err).join('\n')});
   else S.chat.push({role:'assistant',content:reply,trail});
-  busy=false;save();render();
+  busy=false;live='';save();render();
 }
 
 const trailEl=t=>h('div',{class:'trail'},t.flatMap((s,i)=>[i?' → ':'',h('span',{class:s.ok?'v':'x'},s.name+(s.ok?' ✓':' ✕'))]));
@@ -120,13 +156,13 @@ function chatView(m,cp){
     m.append(h('div',{class:'empty'},h('p',{},'Adicione uma rota para começar a conversar.'),h('button',{class:'pri',onclick(){tab='routes';openEdit()}},'Adicionar rota')));return}
   if(!S.chat.length)m.append(h('div',{class:'empty'},h('p',{},'Escreva abaixo. Se uma rota falhar, a próxima responde sozinha.')));
   S.chat.forEach(x=>{
-    m.append(h('div',{class:'msg '+(x.role==='user'?'me':'ai'+(x.error?' err':''))},x.content));
+    m.append(h('div',{class:'msg '+(x.role==='user'?'me':'ai'+(x.error?' err':''))},x.img?h('img',{src:x.img,alt:'Foto enviada'}):'',x.content));
     if(x.role==='assistant'&&x.trail&&(x.trail.length>1||!x.trail[0].ok))m.append(trailEl(x.trail));
     else if(x.role==='assistant'&&x.trail)m.append(h('div',{class:'trail'},'via '+x.trail[0].name));
   });
-  if(busy)m.append(h('div',{class:'msg ai mu'},'Pensando…'));
+  if(busy)m.append(h('div',{class:'msg ai mu',id:'live'},live||'Pensando…'));
   const ta=h('textarea',{placeholder:'Mensagem',rows:1,value:draft,oninput(e){draft=e.target.value},onkeydown(e){if(e.key==='Enter'&&!e.shiftKey&&!/iPhone|iPad/.test(navigator.userAgent)){e.preventDefault();send()}}});
-  cp.append(h('div',{class:'comp'},ta,h('button',{onclick:send,disabled:busy},'Enviar')));
+  cp.append(pic?h('div',{class:'prev'},h('img',{src:pic,alt:'Foto anexada'}),h('button',{class:'mini','aria-label':'Remover foto',onclick(){pic=null;render()}},'✕')):'',h('div',{class:'comp'},h('button',{class:'ib','aria-label':'Anexar foto',onclick:pick,disabled:busy},'📷'),h('button',{class:'ib'+(rec?' rec':''),'aria-label':rec?'Parar gravação':'Gravar áudio',onclick:mic,disabled:busy||tr},tr?'…':rec?'⏹':'🎤'),ta,h('button',{onclick:send,disabled:busy},'Enviar')));
   setTimeout(()=>{m.scrollTop=m.scrollHeight},0);
 }
 
@@ -143,7 +179,7 @@ function routesView(m){
   m.append(h('button',{class:'pri',onclick(){openEdit()}},'Adicionar rota'));
 }
 
-const PRESETS=[['OpenAI','https://api.openai.com/v1','gpt-4o-mini'],['OpenRouter','https://openrouter.ai/api/v1','openrouter/auto'],['Groq','https://api.groq.com/openai/v1','llama-3.3-70b-versatile'],['OmniRoute','https://','auto']];
+const PRESETS=[['Groq','https://api.groq.com/openai/v1','openai/gpt-oss-20b','console.groq.com (grátis)'],['OpenRouter','https://openrouter.ai/api/v1','openrouter/free','openrouter.ai/keys (grátis)'],['Gemini','https://generativelanguage.googleapis.com/v1beta/openai','gemini-2.5-flash','aistudio.google.com/apikey (grátis)'],['Cerebras','https://api.cerebras.ai/v1','gpt-oss-120b','cloud.cerebras.ai (grátis)'],['Mistral','https://api.mistral.ai/v1','mistral-small-latest','console.mistral.ai (plano grátis)'],['Claude','https://api.anthropic.com/v1','claude-haiku-5-5','console.anthropic.com (pago)'],['OpenAI','https://api.openai.com/v1','gpt-4o-mini','platform.openai.com (pago)'],['OmniRoute','https://','auto','o seu OmniRoute (precisa de https)']];
 
 function openEdit(p){
   edit=p?{...p,_old:p.id}:{id:Date.now(),name:'',url:'',key:'',model:'',on:true};
@@ -154,8 +190,8 @@ function drawSheet(status){
   const f=(k,l,t,ph)=>[h('label',{},l),h('input',{type:t||'text',value:edit[k]||'',placeholder:ph||'',autocapitalize:'off',autocorrect:'off',spellcheck:'false',oninput(e){edit[k]=e.target.value}})];
   const isNew=!edit._old;
   sh.append(...[h('h2',{style:'margin:0 0 12px'},isNew?'Nova rota':'Editar rota'),
-    isNew&&h('div',{class:'chips'},PRESETS.map(([n,u,mo])=>h('button',{onclick(){Object.assign(edit,{name:n,url:u,model:mo});drawSheet()}},n))),
-    f('name','Nome','text','Ex.: OpenAI'),f('url','Endereço da API (termina em /v1)','url','https://api.exemplo.com/v1'),f('key','Chave de acesso','password','sk-…'),f('model','Modelo','text','gpt-4o-mini'),
+    isNew&&h('div',{class:'chips'},PRESETS.map(([n,u,mo,hint])=>h('button',{onclick(){Object.assign(edit,{name:n,url:u,model:mo,_ms:null});drawSheet('Crie a chave em: '+hint)}},n))),
+    f('name','Nome','text','Ex.: OpenAI'),f('url','Endereço da API (termina em /v1)','url','https://api.exemplo.com/v1'),f('key','Chave de acesso','password','sk-…'),f('model','Modelo','text','gpt-4o-mini'),h('button',{class:'sec',style:'margin:-4px 0 10px',onclick:loadModels},'Escolher da lista de modelos'),edit._ms&&h('div',{class:'chips'},edit._ms.slice(0,60).map(id=>h('button',{onclick(){edit.model=id;drawSheet('Modelo escolhido: '+id)}},id))),
     h('div',{class:'mu',id:'st',style:'min-height:22px;margin-bottom:12px'},status||''),
     h('button',{class:'pri',onclick(){
       if(!edit.name.trim()||!/^https?:\/\//.test(edit.url.trim())||!edit.model.trim()){drawSheet('Preencha nome, endereço (começando com https://) e modelo.');return}
@@ -166,7 +202,7 @@ function drawSheet(status){
     h('div',{style:'height:10px'}),
     h('button',{class:'sec',style:'width:100%',onclick:async e=>{
       const b=e.target;b.disabled=true;$('#st').textContent='Testando…';
-      try{const r=await call(edit,[{role:'user',content:'Responda só: ok'}],8);$('#st').innerHTML='';$('#st').append(h('span',{class:'ok'},'Funcionou: '+r.text.slice(0,40)))}
+      try{const r=await call(edit,[{role:'user',content:'Responda só: ok'}],{max:64,test:true});$('#st').innerHTML='';$('#st').append(h('span',{class:'ok'},'Funcionou: '+r.text.slice(0,40)))}
       catch(x){$('#st').innerHTML='';$('#st').append(h('span',{class:'fail'},'Falhou: '+x.message))}
       b.disabled=false}},'Testar conexão'),
     h('div',{style:'height:10px'}),
@@ -174,9 +210,22 @@ function drawSheet(status){
     !isNew&&h('div',{style:'height:10px'}),
     !isNew&&h('button',{class:'sec bad',style:'width:100%',onclick(){if(confirm('Remover esta rota?')){S.providers=S.providers.filter(x=>x.id!==edit._old);save();closeSheet()}}},'Remover rota')].flat(9).filter(Boolean));
 }
+async function loadModels(){
+  const e=edit,st=$('#st');if(!/^https?:\/\//.test(e.url||'')){st.textContent='Preencha o endereço primeiro.';return}
+  st.textContent='Buscando modelos…';
+  try{const hd=isAnt(e)?{'x-api-key':e.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}:(e.key?{Authorization:'Bearer '+e.key}:{});
+    const r=await fetch(e.url.replace(/\/+$/,'')+'/models',{headers:hd});if(!r.ok)throw new Error('erro '+r.status);
+    const j=await r.json();let ids=(j.data||j.models||[]).map(x=>String(x.id||x.name).replace(/^models\//,''));
+    if(/openrouter/.test(e.url))ids=ids.filter(i=>/:free$/.test(i)||i==='openrouter/free');
+    edit._ms=ids.sort();drawSheet(ids.length+' modelos. Toque em um para escolher.')}
+  catch(x){st.textContent='Falhou: '+(x.message==='Failed to fetch'?'sem conexão ou bloqueado':x.message)}
+}
 function closeSheet(){edit=null;$('#sheet').hidden=true;render()}
 
+async function expo(){if(!confirm('O texto exportado inclui suas chaves. Guarde em lugar seguro. Copiar?'))return;const t=JSON.stringify(S.providers);try{await navigator.clipboard.writeText(t);alert('Copiado. Cole em Notas para guardar.')}catch(e){prompt('Copie o texto:',t)}}
+function impo(){const t=prompt('Cole aqui as rotas exportadas:');if(!t)return;try{const a=JSON.parse(t);if(!Array.isArray(a))throw 0;a.forEach(p=>{if(p.name&&p.url&&p.model)S.providers.push({id:Date.now()+Math.random(),name:p.name,url:p.url,key:p.key||'',model:p.model,on:p.on!==false})});save();render()}catch(e){alert('Texto inválido.')}}
 function usageView(m){
+  m.append(h('div',{class:'card'},h('div',{class:'row'},h('div',{class:'grow'},h('div',{class:'name'},'Modo economia'),h('div',{class:'mu'},'Respostas curtas e menos histórico enviado: gasta menos tokens.')),h('label',{class:'sw'},h('input',{type:'checkbox',checked:S.cfg.eco,'aria-label':'Modo economia',onchange(e){S.cfg.eco=e.target.checked;save()}}),h('i')))));
   const tot=Object.values(S.usage).reduce((a,u)=>({ok:a.ok+u.ok,fail:a.fail+u.fail,tok:a.tok+u.tok}),{ok:0,fail:0,tok:0});
   m.append(h('div',{class:'card'},h('div',{class:'name'},'Total'),
     h('div',{class:'stat'},'Respostas',h('span',{class:'ok'},String(tot.ok))),
@@ -187,7 +236,7 @@ function usageView(m){
       h('div',{class:'stat mu'},'Respostas / falhas',u.ok+' / '+u.fail),h('div',{class:'stat mu'},'Tokens',String(u.tok))))});
   m.append(h('button',{class:'sec',style:'width:100%;margin-bottom:10px',onclick(){if(confirm('Apagar a conversa?')){S.chat=[];save();tab='chat';render()}}},'Apagar conversa'),
     h('button',{class:'sec bad',style:'width:100%',onclick(){if(confirm('Zerar os números de uso?')){S.usage={};save();render()}}},'Zerar uso'));
-  m.append(h('p',{class:'mu'},'Suas chaves e conversas ficam só neste aparelho.'));
+  m.append(h('button',{class:'sec',style:'width:100%;margin:10px 0',onclick:expo},'Exportar rotas'),h('button',{class:'sec',style:'width:100%;margin-bottom:10px',onclick:impo},'Importar rotas'),h('p',{class:'mu'},'Suas chaves e conversas ficam só neste aparelho.'));
 }
 
 function render(){
