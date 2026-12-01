@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101426">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Rota AI">
+  <meta name="description" content="Seu assistente inteligente Rota AI.">
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{--bg:#0c1020;--panel:#11172b;--panel2:#171f38;--line:rgba(255,255,255,.09);--text:#f4f6ff;--muted:#929bb6;--accent:#9a8cff;--accent2:#61d6d0;--user:#282b4a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui,sans-serif}body{min-height:100dvh;background:radial-gradient(ellipse at 70% -10%,rgba(111,92,220,.2),transparent 42%),var(--bg)}button,input,textarea{font:inherit}.app-shell{min-height:100dvh;display:flex}.sidebar{width:270px;background:rgba(13,18,35,.94);border-right:1px solid var(--line);padding:25px 17px;display:flex;flex-direction:column;flex-shrink:0}.brand{display:flex;align-items:center;gap:11px;padding:0 8px 28px}.brand-mark{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,#8f82ff,#4dc9c2);display:grid;place-items:center;color:#101426;font-size:25px;box-shadow:0 7px 24px #7568e54a}.brand strong{display:block;font:700 18px 'Space Grotesk';letter-spacing:3px}.brand span{display:block;font-size:8px;letter-spacing:1.5px;color:var(--muted);margin-top:2px}.new-chat,.primary-btn{border:0;border-radius:12px;padding:13px 15px;background:linear-gradient(110deg,#9386ff,#5ccbc9);color:#101426;font-weight:700;cursor:pointer}.new-chat{text-align:left}.history-heading{font-size:10px;letter-spacing:1.5px;color:#68728f;margin:28px 9px 10px}.history-list{display:flex;flex-direction:column;gap:5px;overflow:auto}.history-item{border:0;background:transparent;color:#b7bfd5;text-align:left;padding:11px;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.history-item.active,.history-item:hover{background:#1b2340;color:#fff}.sidebar-bottom{margin-top:auto}.provider-pill{font-size:11px;color:#aeb8d1;padding:11px 8px}.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5bd5a3;margin-right:7px;box-shadow:0 0 10px #5bd5a3}.settings-link{width:100%;border:1px solid var(--line);border-radius:10px;background:transparent;color:#c5cbe0;text-align:left;padding:12px;cursor:pointer}.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100dvh}.topbar{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px;background:#0c1020b8;backdrop-filter:blur(16px)}.top-title{display:flex;align-items:center;gap:9px}.top-title strong{font:600 16px 'Space Grotesk'}.tiny-mark{color:var(--accent);font-size:20px}.online-label{font-size:10px;color:#63d7aa;margin-left:8px}.icon-btn{border:1px solid var(--line);background:#151c32;color:#cbd2e7;border-radius:10px;width:37px;height:37px;cursor:pointer}.mobile-only{display:none}.chat-area{width:100%;max-width:930px;margin:0 auto;flex:1;display:flex;flex-direction:column;padding:36px 34px 20px;overflow:auto}.welcome{margin:auto;width:100%;max-width:690px;text-align:center;padding:20px 0 38px}.welcome-orb{width:76px;height:76px;border-radius:26px;margin:0 auto 23px;display:grid;place-items:center;background:linear-gradient(145deg,#a092ff,#4bcac3);box-shadow:0 15px 55px #7468e544;transform:rotate(-7deg)}.welcome-orb span{font-size:42px;color:#101426;transform:rotate(7deg)}.eyebrow{font-size:10px;letter-spacing:2.4px;color:#8f99b8;font-weight:700}.welcome h1{font:600 clamp(30px,5vw,45px) 'Space Grotesk';margin:13px 0}.welcome h1 span{background:linear-gradient(90deg,#a89cff,#65dcd2);background-clip:text;color:transparent}.welcome-copy{color:#a2abc3;line-height:1.6;max-width:460px;margin:0 auto 30px}.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;text-align:left}.suggestion{border:1px solid var(--line);background:linear-gradient(140deg,#171f38,#11172a);border-radius:14px;padding:15px;color:#f2f4ff;text-align:left;cursor:pointer;display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center}.suggestion:hover{border-color:#8d82e8}.suggestion span{grid-row:span 2;color:#a99cff;font-size:20px}.suggestion b{font-size:12px}.suggestion small{color:#8e98b2;font-size:10px;margin-top:3px}.messages{display:flex;flex-direction:column;gap:18px;padding-bottom:16px}.message{display:flex;gap:10px;max-width:88%;align-items:flex-start}.message.user{align-self:flex-end;flex-direction:row-reverse}.avatar{width:29px;height:29px;flex-shrink:0;border-radius:10px;display:grid;place-items:center;background:#252d4b;color:#a99cff;font-size:14px}.user .avatar{background:#303354;color:#d6d3ff}.bubble{padding:12px 15px;border:1px solid var(--line);border-radius:5px 15px 15px 15px;background:#151c32;color:#e5e9f7;line-height:1.6;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.user .bubble{background:#292c4c;border-radius:15px 5px 15px 15px}.typing{color:#a9b2ca;font-size:13px;padding:10px}.composer-wrap{width:100%;max-width:850px;margin:0 auto;padding:12px 28px max(18px,env(safe-area-inset-bottom))}.composer{display:flex;align-items:flex-end;gap:10px;border:1px solid #343b5a;background:#151c32;border-radius:17px;padding:10px 11px 10px 16px;box-shadow:0 12px 45px #0003}.composer textarea{flex:1;resize:none;outline:none;border:0;background:transparent;color:#f4f6ff;max-height:150px;line-height:1.5;padding:5px 0}.composer textarea::placeholder{color:#7984a3}.send-btn{width:39px;height:39px;border:0;border-radius:12px;background:linear-gradient(135deg,#a093ff,#5bd4ce);color:#11172a;font-size:24px;font-weight:700;cursor:pointer}.send-btn:disabled{opacity:.4;cursor:default}.composer-note{text-align:center;color:#65708e;font-size:10px;margin-top:10px}.modal-backdrop{position:fixed;inset:0;background:#050816c9;display:grid;place-items:center;padding:18px;z-index:10}.modal-backdrop[hidden]{display:none}.modal{position:relative;width:min(100%,440px);border:1px solid #39405f;border-radius:20px;padding:27px;background:linear-gradient(145deg,#1a2240,#101629);box-shadow:0 25px 90px #0009}.modal-close{position:absolute;right:17px;top:13px;background:none;border:0;color:#aab3cb;font-size:27px;cursor:pointer}.modal-symbol{width:43px;height:43px;border-radius:14px;background:#302e5b;display:grid;place-items:center;color:#b3aaff;font-size:20px}.modal h2{font:600 23px 'Space Grotesk';margin:16px 0 5px}.modal-copy{color:#9ba5c0;font-size:13px;margin:0 0 22px}.modal label{display:block;color:#c8cfe1;font-size:12px;margin:14px 0 7px}.modal input{width:100%;border:1px solid #3a4261;border-radius:10px;padding:12px;background:#0e1427;color:white;outline:none}.modal input:focus{border-color:#9a8cff}.security-note,.provider-note{font-size:10px;color:#8994b0;line-height:1.5;margin:10px 0 17px}.primary-btn{width:100%}.settings-status{font-size:12px;margin-top:10px;color:#73d9ad}.provider-note{border-top:1px solid var(--line);padding-top:14px;margin-bottom:0}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#252e4b;color:white;padding:11px 16px;border:1px solid #4b5577;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}.toast.show{opacity:1}
+@media(max-width:760px){.sidebar{position:fixed;z-index:8;inset:0 auto 0 0;transform:translateX(-105%);transition:transform .22s;width:285px;box-shadow:15px 0 45px #0007}.sidebar.open{transform:translateX(0)}.mobile-only{display:block}.topbar{height:60px;padding:0 15px}.chat-area{padding:24px 16px 12px}.welcome{padding:15px 0}.welcome-orb{width:65px;height:65px;border-radius:22px}.suggestions{gap:8px}.suggestion{padding:12px 10px;grid-template-columns:22px 1fr}.suggestion b{font-size:11px}.suggestion small{font-size:9px}.composer-wrap{padding:10px 12px max(13px,env(safe-area-inset-bottom))}.message{max-width:94%}.bubble{font-size:13px}.top-title{margin-right:auto;margin-left:12px}}
+
+</style>
+  <title>Rota AI</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✦</div>
+        <div><strong>ROTA</strong><span>INTELIGÊNCIA ARTIFICIAL</span></div>
+      </div>
+      <button class="new-chat" id="newChatBtn">＋ Nova conversa</button>
+      <div class="history-heading">SUAS CONVERSAS</div>
+      <div id="historyList" class="history-list"></div>
+      <div class="sidebar-bottom">
+        <div class="provider-pill"><span class="status-dot"></span> Gemini conectado via Rota</div>
+        <button class="settings-link" id="settingsBtn">⚙ Configurações</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="menuBtn" aria-label="Abrir menu">☰</button>
+        <div class="top-title"><span class="tiny-mark">✦</span><strong>Rota AI</strong><span class="online-label">● Online</span></div>
+        <button class="icon-btn" id="topSettingsBtn" aria-label="Configurações">⚙</button>
+      </header>
+
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-orb"><span>✦</span></div>
+          <p class="eyebrow">SEU ASSISTENTE INTELIGENTE</p>
+          <h1>Olá! Eu sou o <span>Rota.</span></h1>
+          <p class="welcome-copy">Estou aqui para ajudar você a pensar, criar, aprender e resolver problemas.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Me ajude a organizar minhas tarefas de hoje."><span>✧</span><b>Organizar meu dia</b><small>Planeje suas tarefas</small></button>
+            <button class="suggestion" data-prompt="Explique um assunto difícil de um jeito simples."><span>⌘</span><b>Aprender algo novo</b><small>Explicações claras</small></button>
+            <button class="suggestion" data-prompt="Me dê ideias criativas para um projeto."><span>✳</span><b>Ter novas ideias</b><small>Crie comigo</small></button>
+            <button class="suggestion" data-prompt="Escreva uma mensagem bem feita para mim."><span>✎</span><b>Escrever melhor</b><small>Textos e mensagens</small></button>
+          </div>
+        </div>
+        <div id="messages" class="messages" aria-live="polite"></div>
+      </section>
+
+      <footer class="composer-wrap">
+        <div class="composer">
+          <textarea id="messageInput" rows="1" placeholder="Converse com o Rota..." aria-label="Mensagem"></textarea>
+          <button id="sendBtn" class="send-btn" aria-label="Enviar mensagem"><span>↑</span></button>
+        </div>
+        <div class="composer-note">O Rota pode cometer erros. Confira informações importantes.</div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <button class="modal-close" id="closeSettings" aria-label="Fechar">×</button>
+      <div class="modal-symbol">⚙</div>
+      <h2 id="settingsTitle">Configurar o Rota</h2>
+      <p class="modal-copy">Conecte este aplicativo ao seu servidor Cloudflare.</p>
+      <label for="serverUrl">Endereço do servidor</label>
+      <input id="serverUrl" type="url" value="https://rota-ai-server.nikefilipe07.workers.dev" autocomplete="url">
+      <label for="appKey">Chave de acesso do Rota</label>
+      <input id="appKey" type="password" placeholder="Cole sua ROTA_APP_KEY" autocomplete="off">
+      <p class="security-note">A chave fica somente na memória desta sessão e não é salva no histórico nem no código do aplicativo. Não compartilhe este aparelho enquanto estiver conectado.</p>
+      <button class="primary-btn" id="saveSettings">Conectar ao servidor</button>
+      <div id="settingsStatus" class="settings-status"></div>
+      <div class="provider-note"><b>Provedor atual:</b> Gemini. Groq, OpenRouter e Mistral serão habilitados quando o roteador do servidor receber essas integrações.</div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const API_DEFAULT = "https://rota-ai-server.nikefilipe07.workers.dev";
+  let apiKey = "";
+  let conversations = JSON.parse(localStorage.getItem("rota_conversations") || "[]");
+  let currentId = null;
+  let busy = false;
+
+  const saveHistory = () => localStorage.setItem("rota_conversations", JSON.stringify(conversations));
+  const current = () => conversations.find(c => c.id === currentId);
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  const escapeHtml = (s) => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function toast(msg) {
+    const el = $("toast"); el.textContent = msg; el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 2600);
+  }
+  function showSettings() {
+    $("serverUrl").value = localStorage.getItem("rota_server_url") || API_DEFAULT;
+    $("appKey").value = "";
+    $("settingsStatus").textContent = apiKey ? "Chave carregada nesta sessão." : "Insira sua chave para conectar.";
+    $("settingsModal").hidden = false;
+  }
+  function renderHistory() {
+    const list = $("historyList"); list.innerHTML = "";
+    [...conversations].reverse().forEach(c => {
+      const b = document.createElement("button");
+      b.className = "history-item" + (c.id === currentId ? " active" : "");
+      b.textContent = c.title || "Nova conversa";
+      b.onclick = () => { currentId = c.id; renderChat(); $("sidebar").classList.remove("open"); };
+      list.appendChild(b);
+    });
+  }
+  function ensureConversation() {
+    if (!current()) {
+      const c = {id:newId(), title:"Nova conversa", messages:[], updated:Date.now()};
+      conversations.push(c); currentId = c.id; saveHistory();
+    }
+    return current();
+  }
+  function addBubble(role, content) {
+    const node = document.createElement("div");
+    node.className = "message " + role;
+    node.innerHTML = `<div class="avatar">${role === "user" ? "Você" : "✦"}</div><div class="bubble">${escapeHtml(content)}</div>`;
+    $("messages").appendChild(node);
+    $("chatArea").scrollTop = $("chatArea").scrollHeight;
+  }
+  function renderChat() {
+    $("messages").innerHTML = "";
+    const c = current();
+    $("welcome").style.display = c && c.messages.length ? "none" : "block";
+    if (c) c.messages.forEach(m => addBubble(m.role, m.content));
+    renderHistory();
+  }
+  function startNewChat() {
+    currentId = null; ensureConversation(); renderChat(); $("messageInput").focus();
+  }
+  async function sendMessage(text) {
+    text = (text || $("messageInput").value).trim();
+    if (!text || busy) return;
+    if (!apiKey) { showSettings(); toast("Conecte sua chave de acesso primeiro."); return; }
+    const c = ensureConversation();
+    c.messages.push({role:"user", content:text});
+    if (c.messages.length === 1) c.title = text.slice(0,42) + (text.length > 42 ? "…" : "");
+    c.updated = Date.now(); saveHistory();
+    $("messageInput").value = ""; $("messageInput").style.height = "auto";
+    $("welcome").style.display = "none"; addBubble("user", text); renderHistory();
+    const typing = document.createElement("div"); typing.className = "typing"; typing.textContent = "Rota está pensando…";
+    $("messages").appendChild(typing); $("sendBtn").disabled = true; busy = true;
+    try {
+      const server = (localStorage.getItem("rota_server_url") || API_DEFAULT).replace(/\/+$/,"");
+      const history = c.messages.slice(-20).map(m => ({role:m.role, content:m.content}));
+      const response = await fetch(server + "/api/chat", {
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer " + apiKey},
+        body:JSON.stringify({messages:history})
+      });
+      let data = {};
+      try { data = await response.json(); } catch {}
+      if (!response.ok) {
+        const reason = response.status === 401 ? "Chave de acesso recusada. Confira a ROTA_APP_KEY." :
+          response.status === 429 ? "Muitas solicitações. Aguarde um pouco." :
+          (data.error || `Erro do servidor (${response.status}).`);
+        throw new Error(reason);
+      }
+      const reply = data.reply || data.response || data.message;
+      if (!reply) throw new Error(data.error || "O servidor não retornou uma resposta de texto.");
+      c.messages.push({role:"assistant", content:reply}); c.updated = Date.now(); saveHistory();
+      typing.remove(); addBubble("assistant", reply);
+    } catch (err) {
+      typing.remove();
+      addBubble("assistant", "Não consegui falar com o servidor: " + (err.message || "erro desconhecido") + "\n\nAbra Configurações e confira o endereço e a chave de acesso.");
+    } finally {
+      $("sendBtn").disabled = false; busy = false; $("messageInput").focus();
+    }
+  }
+
+  $("newChatBtn").onclick = startNewChat;
+  $("settingsBtn").onclick = showSettings;
+  $("topSettingsBtn").onclick = showSettings;
+  $("closeSettings").onclick = () => $("settingsModal").hidden = true;
+  $("settingsModal").addEventListener("click", e => { if (e.target === $("settingsModal")) $("settingsModal").hidden = true; });
+  $("saveSettings").onclick = async () => {
+    const url = $("serverUrl").value.trim();
+    const key = $("appKey").value.trim();
+    if (!/^https:\/\//i.test(url)) { $("settingsStatus").textContent = "Use o endereço HTTPS do seu Worker."; return; }
+    if (!key && !apiKey) { $("settingsStatus").textContent = "Cole sua ROTA_APP_KEY."; return; }
+    localStorage.setItem("rota_server_url", url.replace(/\/+$/,""));
+    if (key) apiKey = key;
+    $("settingsStatus").textContent = "Testando servidor…";
+    try {
+      const r = await fetch(url.replace(/\/+$/,"") + "/health");
+      if (!r.ok) throw new Error("Servidor respondeu " + r.status);
+      $("settingsStatus").textContent = "Servidor online. Configuração pronta!";
+      setTimeout(() => $("settingsModal").hidden = true, 700);
+    } catch (e) {
+      $("settingsStatus").textContent = "Não consegui verificar o servidor: " + e.message;
+    }
+  };
+  $("sendBtn").onclick = () => sendMessage();
+  $("messageInput").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  $("messageInput").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight,150) + "px"; });
+  document.querySelectorAll(".suggestion").forEach(b => b.onclick = () => { $("messageInput").value = b.dataset.prompt; sendMessage(); });
+  $("menuBtn").onclick = () => $("sidebar").classList.toggle("open");
+  renderHistory(); ensureConversation(); renderChat();
+  if (!apiKey) setTimeout(showSettings, 500);
+})();
+</script>
+</body>
+</html>
